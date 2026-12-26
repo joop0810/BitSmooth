@@ -432,3 +432,7 @@ You decide that in the settings, under Privacy = Włączysz to w ustawieniach, w
 Needs “Remember what I copy”, under Privacy = Wymaga „Zapamiętuj, co kopiuję” w Prywatności
 Screenshots = Zrzuty ekranu
 They wait in the pill for a moment, to be dragged where you need them = Czekają chwilę w pigułce, by przeciągnąć je, gdzie trzeba
+BitCubby takes care of that = Zajmuje się tym BitCubby
+New versions come with BitCubby = Nowe wersje przychodzą przez BitCubby
+Test versions = Wersje testowe
+New things earlier, and mistakes too = Nowości wcześniej, ale i błędy

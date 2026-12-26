@@ -35,16 +35,17 @@ cargo test --workspace
 1. Write a section `## x.y.z` at the top of [CHANGELOG.md](CHANGELOG.md). It is the text of the release and what people read before they update.
    Use headings, lists and plain sentences; the program shows nothing else.
 2. Set the same version in `Cargo.toml`, and run `cargo check` so that `Cargo.lock` follows.
-3. Commit and push to `main`, then press *Run workflow* under [Actions → release](https://github.com/joop0810/BitSmooth/actions/workflows/release.yml).
-   Pushing a tag `vx.y.z` does the same.
+3. Commit and push to `main`. The version is tested, built and published as a test version.
+4. When it has proved itself, write its number into the file `STABLE` and push. Then everybody is offered that same file.
 
-[The workflow](.github/workflows/release.yml) compares the three, tests, builds and publishes. Every copy of BitSmooth offers the new version within six hours,
-so try the build before the tag. To take a release back, delete it on GitHub and publish a higher number: nobody goes back to a lower one.
+[The workflow](.github/workflows/release.yml) does the rest. Every copy of BitSmooth offers a new version within six hours. To take a release
+back, delete it on GitHub and publish a higher number: nobody goes back to a lower one. BitCubby offers BitSmooth as a module, in the version that
+is written down in its own repository.
 
 ## Reporting a problem
 
-Say which build of Windows you have (`winver`), how many screens and at what scaling, and whether it also happens with `--try`. If Smooth ended by itself,
-add `%LOCALAPPDATA%\Smooth\crash.txt`.
+Say which build of Windows you have (`winver`), how many screens and at what scaling, and whether it also happens with `--try`. If BitSmooth ended by itself,
+add `%LOCALAPPDATA%\BitSmooth\crash.txt`.
 
 ## Licence
 

@@ -66,7 +66,9 @@ pub fn draw(ui: &mut Ui, step: u8) {
                 }),
                 (tr("Start with Windows"), tr("Be there right after signing in"), st.autostart, Act::Autostart(!st.autostart)),
             ];
-            for (t, s, on, act) in rows {
+            // BitCubby starts its modules itself.
+            let n = if smooth_platform::util::managed() { 2 } else { 3 };
+            for (t, s, on, act) in rows.into_iter().take(n) {
                 let r = a.cut_top(60.0).inset(0.0, 4.0);
                 ui.card(r);
                 let pad = 16.0;

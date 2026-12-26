@@ -228,6 +228,10 @@ impl App {
         st.stash = store::load(&file("stash.json"));
         st.screen = store::load(&file("screen.json"));
         st.battery = power::battery();
+        if util::managed() && crate::install::autostart() {
+            // From the time before BitCubby. Two of them would start.
+            let _ = crate::install::set_autostart(false);
+        }
         st.autostart = crate::install::autostart();
         let to = Services {
             audio: audio::start(link.post(Msg::Sound)),
@@ -600,8 +604,8 @@ impl App {
                 }
             }
             Tick::Update => {
-                if self.st.cfg.general.updates && !self.st.update.busy() {
-                    crate::update::look(&self.link);
+                if self.st.cfg.general.updates && !util::managed() && !self.st.update.busy() {
+                    crate::update::look(&self.link, self.st.cfg.general.trials);
                     self.after(Tick::Update, LOOK);
                 }
             }
@@ -1703,10 +1707,10 @@ impl App {
         }
     }
     pub fn look_for_update(&mut self) {
-        if !self.st.update.busy() {
+        if !util::managed() && !self.st.update.busy() {
             self.st.update.stage = Stage::Looking;
             self.dirty |= topic::UPDATE;
-            crate::update::look(&self.link);
+            crate::update::look(&self.link, self.st.cfg.general.trials);
         }
     }
     fn newest(&mut self, a: Answer) {
@@ -1807,7 +1811,7 @@ impl App {
             self.st.events.clear();
             self.later(Tick::Calendars, 0);
         }
-        if now.general.updates && !was.general.updates {
+        if now.general.updates && (!was.general.updates || now.general.trials != was.general.trials) {
             self.look_for_update();
         }
         if was.feeds.github != now.feeds.github {

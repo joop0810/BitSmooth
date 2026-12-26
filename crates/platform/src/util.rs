@@ -35,6 +35,11 @@ pub fn take(p: PWSTR) -> String {
     }
 }
 
+/// BitCubby has started this copy. Then it also keeps it up to date and starts it with Windows.
+pub fn managed() -> bool {
+    std::env::var_os("BITCUBBY_MODULE").is_some()
+}
+
 /// `%LOCALAPPDATA%\BitSmooth`, or `BITSMOOTH_HOME` for tests and portable use.
 pub fn data_dir() -> PathBuf {
     if let Some(p) = std::env::var_os("BITSMOOTH_HOME") {

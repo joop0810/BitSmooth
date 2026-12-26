@@ -43,15 +43,17 @@ pub fn clean() {
     }
 }
 
-pub fn look(link: &Link) {
+/// `trials`: also versions that are still being tried out.
+pub fn look(link: &Link, trials: bool) {
     let link = link.clone();
     thread("update", move || {
-        let text = match web::get(&format!("https://api.github.com/repos/{REPO}/releases/latest")) {
+        let (what, read): (_, fn(&str) -> Option<Release>) = if trials { ("releases?per_page=20", release::newest) } else { ("releases/latest", release::read) };
+        let text = match web::get(&format!("https://api.github.com/repos/{REPO}/{what}")) {
             Err(e) if web::missing(&e) => Ok(None),
             r => r.map(Some),
         };
         link.send(Msg::Release(match text {
-            Ok(t) => t.and_then(|t| release::read(&t)).map_or(Answer::Nothing, Answer::Newest),
+            Ok(t) => t.and_then(|t| read(&t)).map_or(Answer::Nothing, Answer::Newest),
             Err(_) => Answer::Silence,
         }));
     });

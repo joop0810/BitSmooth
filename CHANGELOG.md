@@ -3,6 +3,13 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.6.0
+
+### New
+
+- BitSmooth can be a module of BitCubby. BitCubby then starts it and keeps it up to date.
+- Test versions: switch them on under Settings → About to get new things before everybody else.
+
 ## 0.5.1
 
 ### Fixed

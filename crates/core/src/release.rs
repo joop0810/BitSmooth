@@ -51,20 +51,28 @@ pub struct Release {
 
 /// The answer of `/repos/…/releases/latest`. A release that lacks anything needed to check the file is none.
 pub fn read(json: &str) -> Option<Release> {
-    let v: Value = serde_json::from_str(json).ok()?;
+    one(&serde_json::from_str(json).ok()?, false)
+}
+/// The answer of `/repos/…/releases`: the highest version in it, those included that are still being tried out.
+pub fn newest(json: &str) -> Option<Release> {
+    let all: Value = serde_json::from_str(json).ok()?;
+    all.as_array()?.iter().filter_map(|v| one(v, true)).max_by_key(|r| r.version)
+}
+fn one(v: &Value, trials: bool) -> Option<Release> {
     let text = |v: &Value, k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
-    if ["draft", "prerelease"].iter().any(|k| v.get(k).and_then(Value::as_bool).unwrap_or(false)) {
+    let is = |k: &str| v.get(k).and_then(Value::as_bool).unwrap_or(false);
+    if is("draft") || is("prerelease") && !trials {
         return None;
     }
     let file = v.get("assets")?.as_array()?.iter().find(|a| text(a, "name") == FILE)?;
     let digest = text(file, "digest").to_lowercase();
     let r = Release {
-        version: Version::parse(&text(&v, "tag_name"))?,
-        notes: notes(&text(&v, "body")),
+        version: Version::parse(&text(v, "tag_name"))?,
+        notes: notes(&text(v, "body")),
         url: text(file, "browser_download_url"),
         size: file.get("size")?.as_u64()?,
         sum: digest.strip_prefix("sha256:")?.into(),
-        page: text(&v, "html_url"),
+        page: text(v, "html_url"),
     };
     let ours = r.url.starts_with(&format!("https://github.com/{REPO}/releases/download/")) && r.page.starts_with(&format!("https://github.com/{REPO}/releases/"));
     let whole = r.sum.len() == 64 && r.sum.bytes().all(|b| b.is_ascii_hexdigit()) && (1..=LARGEST).contains(&r.size);
@@ -191,6 +199,22 @@ mod tests {
         assert_eq!(answer(|v| v["assets"][0]["browser_download_url"] = "https://github.com/joop0810/BitSmooth-shell/releases/download/v0.3.0/bitsmooth.exe".into()), None);
         assert_eq!(answer(|v| v["assets"][0]["browser_download_url"] = "http://github.com/joop0810/BitSmooth/releases/download/v0.3.0/bitsmooth.exe".into()), None);
         assert_eq!(read(r#"{"message": "Not Found"}"#), None);
+    }
+    #[test]
+    fn trials_are_only_for_those_who_ask() {
+        let r = |v: &str, trial: bool| {
+            let page = format!("https://github.com/{REPO}/releases");
+            serde_json::json!({ "tag_name": format!("v{v}"), "draft": false, "prerelease": trial, "html_url": format!("{page}/tag/v{v}"), "body": "", "assets": [{
+                "name": FILE, "size": 9, "digest": format!("sha256:{}", "a".repeat(64)), "browser_download_url": format!("{page}/download/v{v}/{FILE}") }] })
+        };
+        let v = |s| Version::parse(s);
+        // GitHub does not promise any order, and there may be releases that are none for us.
+        let all = serde_json::json!([r("0.9.0", false), r("0.10.0", true), r("test", true), r("0.8.0", false)]).to_string();
+        assert_eq!(newest(&all).map(|r| r.version), v("0.10.0"));
+        assert_eq!(newest("[]"), None);
+        assert_eq!(newest("{}"), None);
+        assert_eq!(read(&r("0.10.0", true).to_string()), None);
+        assert!(read(&r("0.9.0", false).to_string()).is_some());
     }
     #[test]
     fn told_once() {
