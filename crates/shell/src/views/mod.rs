@@ -32,7 +32,6 @@ pub mod topic {
     pub const LISTS: u32 = 1 << 12;
     pub const TIMER: u32 = 1 << 13;
     pub const SEARCH: u32 = 1 << 14;
-    pub const LIMITS: u32 = 1 << 15;
     pub const GITHUB: u32 = 1 << 16;
     pub const SCREEN: u32 = 1 << 17;
     pub const WALL: u32 = 1 << 18;
@@ -51,7 +50,6 @@ pub fn title(st: &State, w: &What) -> String {
     match w {
         What::Home => tr("Home").into(),
         What::Start => tr("Start").into(),
-        What::Code => tr("Login code").into(),
         What::Clips => tr("Clipboard").into(),
         What::Shot => tr("Screenshot").into(),
         What::Update => tr("New version").into(),
@@ -79,14 +77,12 @@ pub fn topics(w: &What) -> u32 {
         What::Island(I::Apps) | What::Widget(I::Apps) => APPS | ICONS,
         What::Island(I::Memory | I::Cpu | I::Disk | I::Network) => STATS,
         What::Widget(I::Memory | I::Cpu | I::Disk | I::Network) => STATS | ICONS,
-        What::Island(I::Ai) | What::Widget(I::Ai) => LIMITS | CLOCK,
         What::Island(I::Github) | What::Widget(I::Github) => GITHUB,
         What::Island(I::ScreenTime) | What::Widget(I::ScreenTime) => SCREEN | ICONS | VIEW,
         What::Island(I::Wallpaper) | What::Widget(I::Wallpaper) => WALL | ICONS,
         What::Widget(_) => VIEW,
         What::Home => MEDIA | TIMER | NOTES | ICONS | AGENDA | CLOCK | LISTS | EDIT | VIEW | UPDATE,
         What::Start => SEARCH | ICONS | APPS | EDIT | VIEW,
-        What::Code => PILL | VIEW,
         What::Clips => LISTS | ICONS | EDIT | VIEW | CLOCK,
         What::Shot => PILL | LISTS | ICONS | VIEW,
         What::Update => UPDATE | VIEW,
@@ -136,7 +132,7 @@ pub fn key(st: &State, w: &What) -> Key {
             match st.pill() {
                 Pill::Media => format!("m{}", st.track.as_ref().map_or("", |t| t.title.as_str())),
                 Pill::Shot => format!("s{}", st.shot.map_or(0, |s| s.id)),
-                Pill::Toast => st.toast.as_ref().map_or(String::new(), |t| format!("t{}{}", t.note.id, t.note.title)),
+                Pill::Toast => st.toast.as_ref().map_or(String::new(), |t| format!("t{}", t.title)),
                 p => format!("{p:?}"),
             },
             String::new(),
@@ -159,7 +155,6 @@ pub fn size(st: &State, sh: &Shared, ctx: Ctx, w: &What) -> (f32, f32) {
         What::Island(i) => bar::size(st, sh, ctx, *i),
         What::Home => home::size(st, ctx),
         What::Start => start::size(st, ctx),
-        What::Code => bar::CODE_SIZE,
         What::Clips => clips::size(ctx),
         What::Shot => clips::shot_size(st),
         What::Update => update::size(st, sh, ctx),
@@ -200,7 +195,6 @@ pub fn draw(ui: &mut Ui, w: &What) {
         What::Island(i) => bar::draw(ui, *i),
         What::Home => home::draw(ui),
         What::Start => start::draw(ui),
-        What::Code => bar::code(ui),
         What::Clips => clips::draw(ui),
         What::Shot => clips::shot(ui),
         What::Update => update::draw(ui),

@@ -11,7 +11,7 @@ use smooth_core::removal::Remove;
 use smooth_core::stash::StashKind;
 use smooth_core::store::{OwnEvent, Todo};
 use smooth_core::{quickadd, Rect};
-use smooth_platform::{apps, audio, clipboard, media, net, notify, power, taskbar, tray, util, wallpaper, wins};
+use smooth_platform::{apps, audio, clipboard, media, net, power, taskbar, tray, util, wallpaper, wins};
 use std::time::{Duration, Instant};
 
 /// Where an action was started.
@@ -189,38 +189,9 @@ impl App {
                 }
                 self.todos_changed();
             }
-            Act::Agent(id) => {
-                if self.st.toast.as_ref().is_some_and(|t| t.to == To::Thread(id.clone())) {
-                    self.st.toast = None;
-                    self.dirty |= topic::NOTES;
-                }
-                if let Some(link) = smooth_platform::agents::root().and_then(|r| smooth_platform::agents::link(&r, &id)) {
-                    self.act(Act::Url(link), at);
-                }
-            }
-            Act::NoteOpen(id) => {
-                let note = self.st.notes.iter().find(|n| n.id == id).or(self.st.toast.as_ref().map(|t| &t.note)).cloned();
-                self.dismiss(id);
-                match note {
-                    Some(notify::Note { link: Some(l), .. }) => self.act(Act::Url(l), at),
-                    Some(n) if !n.aumid.is_empty() => self.show(&self.st.sender(&n)),
-                    _ => {}
-                }
-            }
-            Act::NoteDismiss(id) => self.dismiss(id),
-            Act::NotesClear => {
-                let _ = self.to.notes.send(notify::Cmd::Clear);
-                self.st.notes.clear();
+            Act::ToastDismiss => {
                 self.st.toast = None;
                 self.dirty |= topic::NOTES;
-            }
-            Act::CopyCode => {
-                if let Some(c) = self.st.code.clone() {
-                    if self.copy(&c.digits) {
-                        self.st.code = Some(Code { copied: true, until: Instant::now() + Duration::from_millis(1800), ..c });
-                        self.dirty |= topic::PILL;
-                    }
-                }
             }
 
             Act::Day(d) => {
@@ -368,14 +339,6 @@ impl App {
                 self.st.autostart = crate::install::autostart();
                 self.dirty |= topic::VIEW;
             }
-            Act::ClaudeSetup => {
-                match crate::install::claude_setup() {
-                    Ok(()) => self.say("Claude Code", tr("Connected. The limits appear after its next answer.")),
-                    Err(e) => self.say(tr("That did not work"), &e),
-                }
-                self.st.claude_ready = crate::install::claude_ready();
-                self.dirty |= topic::VIEW | topic::LIMITS;
-            }
             Act::LookForUpdate => self.look_for_update(),
             Act::Update => {
                 if let (Some(r), false) = (self.st.update.newer().cloned(), self.st.update.busy()) {
@@ -434,17 +397,6 @@ impl App {
             }
         }
     }
-    /// A click on something an app said: bring it forward. Unlike a click on its icon, this never puts it away.
-    fn show(&mut self, id: &str) {
-        // On whatever screen it is.
-        let all: Vec<isize> = self.st.wins.iter().filter(|w| self.st.owner.get(&w.hwnd).is_some_and(|o| o == id)).map(|w| w.hwnd).collect();
-        let Some(w) = smooth_core::tasks::to_show(&all, self.st.active) else {
-            return self.launch(id.to_string(), false);
-        };
-        self.close(false);
-        self.poke(id, Poke::Hop(STEP));
-        wins::activate(w);
-    }
     fn launch(&mut self, id: String, admin: bool) {
         self.expect();
         self.close(false);
@@ -460,16 +412,6 @@ impl App {
         if self.panel() == Some(&What::Start) {
             self.close(true);
         }
-    }
-    fn dismiss(&mut self, id: u32) {
-        if id != 0 {
-            let _ = self.to.notes.send(notify::Cmd::Remove(id));
-            self.st.notes.retain(|n| n.id != id);
-        }
-        if self.st.toast.as_ref().is_some_and(|t| t.note.id == id) {
-            self.st.toast = None;
-        }
-        self.dirty |= topic::NOTES;
     }
     fn tray_icon(&mut self, i: usize, at: At, c: tray::Click) {
         // Keyboard users can have their pointer on an entirely different monitor.
@@ -564,23 +506,6 @@ impl App {
                             c.feeds.calendars.push(url)
                         }
                     });
-                }
-            }
-            Field::Limits => {
-                // Explorer copies paths in quotes.
-                let from = text.trim().trim_matches('"').to_string();
-                if from.starts_with("http://") {
-                    self.say(tr("Only addresses that start with https:// work"), "");
-                } else if from.starts_with("https://") || std::path::Path::new(&from).is_file() {
-                    clear(self);
-                    self.set_field(None);
-                    self.set(|c| {
-                        if !c.ai.sources.contains(&from) {
-                            c.ai.sources.push(from)
-                        }
-                    });
-                } else if !from.is_empty() {
-                    self.say(tr("There is no such file"), &from);
                 }
             }
             Field::Name | Field::Font | Field::Github => self.set_field(None),

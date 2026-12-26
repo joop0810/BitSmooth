@@ -95,13 +95,6 @@ fn main() {
                     None => "nothing".into(),
                 }
             ),
-            "notes" => {
-                let _tx = notify::start(std::sync::Arc::new(|e| match e {
-                    notify::Event::Denied => println!("denied"),
-                    notify::Event::All(v, new) => println!("{} notes from {:?}, new {new:?}", v.len(), v.iter().map(|n| &n.app).collect::<Vec<_>>()),
-                }));
-                wait(2500);
-            }
             "files" => {
                 for q in ["smooth", "zdj", "pdf"] {
                     let t = Instant::now();
@@ -121,7 +114,7 @@ fn main() {
                 }));
                 wait(3000);
                 tray::stop();
-                let last = rx.try_iter().filter_map(|e| if let tray::Event::Icons(v) = e { Some(v) } else { None }).last().unwrap_or_default();
+                let last = rx.try_iter().map(|tray::Event::Icons(v)| v).last().unwrap_or_default();
                 for i in last {
                     let exe = util::process_path(tray::owner_pid(&i)).unwrap_or_default();
                     println!("{} uid={} hidden={} of windows={} picture={}", exe.rsplit('\\').next().unwrap_or(""), i.uid, i.hidden, i.of_windows(), i.image.is_some());

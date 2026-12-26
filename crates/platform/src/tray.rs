@@ -55,12 +55,6 @@ fn pin_key(r: &Request, by_guid: bool) -> String {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
     Icons(Vec<Icon>),
-    /// An old-style balloon: icon owner, title, text.
-    Balloon {
-        hwnd: isize,
-        title: String,
-        body: String,
-    },
 }
 
 /// One request to add, change or remove an icon, as it travels between processes.
@@ -75,9 +69,7 @@ struct Request {
     tip: String,
     state: u32,
     mask: u32,
-    info: String,
     version: u32,
-    title: String,
     guid: u128,
 }
 fn parse(b: &[u8]) -> Option<Request> {
@@ -98,9 +90,7 @@ fn parse(b: &[u8]) -> Option<Request> {
         tip: s(N + 24, 128),
         state: u(N + 280).unwrap_or(0),
         mask: u(N + 284).unwrap_or(0),
-        info: s(N + 288, 256),
         version: u(N + 800).unwrap_or(0),
-        title: s(N + 804, 64),
         guid: b.get(N + 936..N + 952).map_or(0, |x| u128::from_le_bytes(x.try_into().unwrap())),
     })
 }
@@ -217,9 +207,6 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
                             }
                         }
                         None => ok = LRESULT(0),
-                    }
-                    if r.what <= MODIFY && r.flags & NIF_INFO.0 != 0 && !r.info.is_empty() {
-                        events.push((host.post.clone(), Event::Balloon { hwnd: r.hwnd, title: r.title.clone(), body: r.info.clone() }));
                     }
                 });
                 for (p, e) in events {

@@ -26,26 +26,6 @@ choice!(
     Hide { Never, Covered, Always }
 );
 choice!(
-    /// Which limit of an account stands for all of them.
-    Number { Fullest, Session, Week }
-);
-choice!(
-    /// What the numbers and rings of the AI limits stand for.
-    Count { Left, Used }
-);
-choice!(
-    /// How much of the AI limits the bar shows: only rings, one inside the other, or also words.
-    Detail { Rings, Numbers, Names }
-);
-choice!(
-    /// Which news of the agents in T3 Code the pill tells: none, only when one cannot go on alone, or also when one is done.
-    Agents { Off, Needed, All }
-);
-choice!(
-    /// Where an AI account is shown.
-    Seat { Bar, Panel, Hidden }
-);
-choice!(
     /// What the disk island tells: the space that is left, or how busy the drive is.
     DiskShows { Free, Activity }
 );
@@ -100,7 +80,6 @@ pub enum Island {
     Cpu,
     Disk,
     Network,
-    Ai,
     Github,
     ScreenTime,
     Wallpaper,
@@ -109,7 +88,7 @@ pub enum Island {
 
 impl Island {
     pub const ALL: &'static [Island] =
-        &[Island::Status, Island::Pill, Island::Apps, Island::Memory, Island::Cpu, Island::Disk, Island::Network, Island::Ai, Island::Github, Island::ScreenTime, Island::Wallpaper, Island::Tray];
+        &[Island::Status, Island::Pill, Island::Apps, Island::Memory, Island::Cpu, Island::Disk, Island::Network, Island::Github, Island::ScreenTime, Island::Wallpaper, Island::Tray];
     /// The pill and the apps are the bar itself; the rest can be switched off.
     pub fn fixed(self) -> bool {
         matches!(self, Island::Pill | Island::Apps | Island::Status)
@@ -128,7 +107,6 @@ pub struct Config {
     pub alerts: Alerts,
     pub games: Games,
     pub feeds: Feeds,
-    pub ai: Ai,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -220,7 +198,6 @@ pub struct Home {
     pub timer: bool,
     pub stash: bool,
     pub todo: bool,
-    pub notifications: bool,
     pub calendar: bool,
     pub focus_minutes: i64,
 }
@@ -246,13 +223,9 @@ pub struct SearchCfg {
 #[serde(default)]
 pub struct Alerts {
     pub do_not_disturb: bool,
-    pub in_pill: bool,
-    pub codes: bool,
     pub seconds: u32,
-    pub agents: Agents,
     /// Screenshots wait in the pill for a moment, to be dragged somewhere.
     pub shots: bool,
-    pub muted: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -262,28 +235,13 @@ pub struct Games {
     pub exes: Vec<String>,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Feeds {
     pub github: String,
     pub calendars: Vec<String>,
+    /// Remember what is copied. Off until the user asks for it: the list is a plain file.
     pub clipboard: bool,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Ai {
-    /// Read what T3 Code knows.
-    pub t3: bool,
-    pub codex: bool,
-    /// Files and https addresses with numbers of one's own.
-    pub sources: Vec<String>,
-    pub number: Number,
-    pub count: Count,
-    pub detail: Detail,
-    pub warn: bool,
-    /// By account. For the others see `usage::seats`.
-    pub accounts: BTreeMap<String, Seat>,
 }
 
 impl Default for General {
@@ -324,7 +282,7 @@ impl Default for Bar {
         use Island::*;
         Self {
             edge: Edge::Bottom,
-            order: vec![Disk, Memory, Cpu, Status, Pill, Apps, Ai],
+            order: vec![Disk, Memory, Cpu, Status, Pill, Apps],
             all_screens: true,
             apps_on: AppsOn::Everywhere,
             floating_panels: false,
@@ -345,7 +303,7 @@ impl Default for Bar {
 }
 impl Default for Home {
     fn default() -> Self {
-        Self { media: true, timer: true, stash: true, todo: true, notifications: true, calendar: true, focus_minutes: 25 }
+        Self { media: true, timer: true, stash: true, todo: true, calendar: true, focus_minutes: 25 }
     }
 }
 impl Default for WeatherCfg {
@@ -360,32 +318,12 @@ impl Default for SearchCfg {
 }
 impl Default for Alerts {
     fn default() -> Self {
-        Self { do_not_disturb: false, in_pill: true, codes: true, seconds: 6, agents: Agents::Off, shots: true, muted: vec![] }
+        Self { do_not_disturb: false, seconds: 6, shots: true }
     }
 }
 impl Default for Games {
     fn default() -> Self {
         Self { step_aside: true, exes: vec![] }
-    }
-}
-impl Default for Feeds {
-    fn default() -> Self {
-        Self { github: String::new(), calendars: vec![], clipboard: true }
-    }
-}
-
-impl Default for Ai {
-    fn default() -> Self {
-        Self { t3: true, codex: true, sources: vec![], number: Number::Fullest, count: Count::Left, detail: Detail::Rings, warn: true, accounts: BTreeMap::new() }
-    }
-}
-impl Ai {
-    /// What to show for a limit of which this share, 0–1, is used.
-    pub fn shown(&self, used: f32) -> f32 {
-        match self.count {
-            Count::Left => 1.0 - used,
-            Count::Used => used,
-        }
     }
 }
 impl Config {
@@ -418,7 +356,6 @@ impl Config {
             alerts: section(&t, "alerts"),
             games: section(&t, "games"),
             feeds: section(&t, "feeds"),
-            ai: section(&t, "ai"),
         };
         c.repair();
         c
@@ -504,9 +441,9 @@ mod tests {
         assert_eq!(Config::parse("not toml ["), Config::default());
     }
     #[test]
-    fn limits_count_down_unless_told_otherwise() {
-        let ai = |s: &str| Config::parse(s).ai;
-        assert_eq!((ai("").shown(0.25), ai("[ai]\ncount = \"used\"\n").shown(0.25)), (0.75, 0.25));
+    fn nothing_is_remembered_unasked() {
+        assert!(!Config::default().feeds.clipboard && !Config::parse("").feeds.clipboard);
+        assert!(Config::parse("[feeds]\nclipboard = true").feeds.clipboard);
     }
     #[test]
     fn a_broken_file_is_kept() {

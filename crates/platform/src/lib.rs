@@ -2,7 +2,6 @@
 //!
 //! Slow or blocking calls run on worker threads and report back through a `Post` closure.
 //! Nothing here knows about the interface.
-pub mod agents;
 pub mod apps;
 pub mod audio;
 pub mod clipboard;
@@ -11,10 +10,8 @@ pub mod image;
 pub mod keys;
 pub mod media;
 pub mod net;
-pub mod notify;
 pub mod power;
 pub mod privacy;
-pub mod sqlite;
 pub mod stats;
 pub mod taskbar;
 pub mod tray;

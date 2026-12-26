@@ -186,14 +186,12 @@ pub fn title(i: &StashItem) -> String {
         }
         StashKind::Image(_) if i.shot() => tr("Screenshot").into(),
         StashKind::Image(_) => tr("Picture").into(),
-        StashKind::Code { code, .. } => super::bar::spaced(code),
     }
 }
 /// A few words more.
 pub fn about(i: &StashItem) -> String {
     match &i.kind {
         StashKind::Image(_) => i.picture.map_or(String::new(), |p| format!("{} × {}", p.w, p.h)),
-        StashKind::Code { from, .. } => format!("{} {from}", tr("Code from")),
         StashKind::Text(t) => match t.chars().filter(|c| !c.is_whitespace()).count() {
             n if n > 60 && i.link().is_none() => plural(n as u64, "character", "characters", ["znak", "znaki", "znaków"]),
             _ => String::new(),
@@ -223,7 +221,6 @@ pub fn tile(ui: &Ui, i: &StashItem, r: Rect, radius: f32) {
             }
             None => g::TEXT,
         },
-        StashKind::Code { .. } => g::KEY,
         StashKind::Files(f) => {
             let s = (r.h * 0.74).min(34.0);
             return ui.picture(&IconRef::File(f.first().cloned().unwrap_or_default()), r.center(s, s));
@@ -245,7 +242,6 @@ fn closer(ui: &mut Ui, i: &StashItem, a: Rect) {
         StashKind::Image(p) => more.extend([(g::EDIT, tr("Draw on it"), Act::Edit(p.clone())), (g::FOLDER, tr("Show in folder"), Act::Reveal(p.clone()))]),
         StashKind::Files(f) => more.extend(f.first().map(|f| (g::FOLDER, tr("Show in folder"), Act::Reveal(f.clone())))),
         StashKind::Text(_) => more.extend(i.link().map(|l| (g::GLOBE, tr("Open link"), Act::Url(l.into())))),
-        StashKind::Code { .. } => {}
     }
     more.push(if i.pinned { (g::UNPIN, tr("Unpin"), Act::StashPin(i.id)) } else { (g::PIN, tr("Keep"), Act::StashPin(i.id)) });
     more.push((g::DELETE, tr("Delete"), Act::StashDelete(i.id)));

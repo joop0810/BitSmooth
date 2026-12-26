@@ -55,20 +55,12 @@ pub struct Flight {
 /// How long a screenshot stays after somebody looked at it, and after a drag that came to nothing.
 const LINGER: Duration = Duration::from_millis(2500);
 const AGAIN: Duration = Duration::from_secs(5);
-/// The Snipping Tool tells about its screenshot too.
-const SNIPPING: &str = "Microsoft.ScreenSketch_";
 /// How many large pictures stay in memory while the list is open.
 const LARGE: usize = 12;
 
 impl App {
     /// Something was copied somewhere.
     pub fn copied(&mut self, c: Copied) {
-        // A code that was just offered is already there.
-        if let (StashKind::Text(t), Some(code)) = (&c.kind, &self.st.code) {
-            if *t == code.digits {
-                return;
-            }
-        }
         if !self.st.cfg.feeds.clipboard {
             return;
         }
@@ -232,7 +224,7 @@ impl App {
             return true;
         }
         let clip = match k {
-            StashKind::Text(t) | StashKind::Code { code: t, .. } => Some(clipboard::Clip::Text(t.clone())),
+            StashKind::Text(t) => Some(clipboard::Clip::Text(t.clone())),
             StashKind::Files(f) => Some(f.iter().filter(|f| std::path::Path::new(f).exists()).cloned().collect::<Vec<_>>()).filter(|f| !f.is_empty()).map(clipboard::Clip::Files),
             StashKind::Image(p) => std::fs::read(p).ok().map(clipboard::Clip::Png),
         };
@@ -306,9 +298,6 @@ impl App {
         self.stop_flight();
         let b = Bitmap::new(p.w, p.h, p.bgra);
         self.st.icons.borrow_mut().insert(format!("{BIG}{path}"), Some(b.clone()));
-        if self.st.toast.as_ref().is_some_and(|t| t.note.aumid.starts_with(SNIPPING)) {
-            self.st.toast = None;
-        }
         // The old one makes room.
         if self.panel() == Some(&What::Shot) {
             self.close(false);
@@ -368,10 +357,6 @@ impl App {
             self.thin_out();
         }
     }
-    /// Is this the Snipping Tool telling what the pill already shows?
-    pub fn told_by_shot(&self, aumid: &str) -> bool {
-        aumid.starts_with(SNIPPING) && self.shots.recent(Instant::now())
-    }
     pub fn draw_on(&mut self, path: String) {
         self.expect();
         self.close(false);
@@ -386,7 +371,7 @@ impl App {
     pub fn take_out(&mut self, id: u64, scale: f32) {
         let Some(item) = self.st.stash.get(id).cloned() else { return };
         let load = match &item.kind {
-            StashKind::Text(t) | StashKind::Code { code: t, .. } => Load::Text(t.clone()),
+            StashKind::Text(t) => Load::Text(t.clone()),
             StashKind::Files(f) => Load::Files(f.clone()),
             StashKind::Image(p) => Load::Files(vec![p.clone()]),
         };

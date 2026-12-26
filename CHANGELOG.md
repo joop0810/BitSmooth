@@ -5,6 +5,22 @@ those who use Smooth: what they will notice, in plain words.
 
 ## 0.5.0
 
+The first BitSmooth. It is Smooth 0.5.0 by fursonek and contributors, with less in it:
+
+### Changed
+
+- New versions come from this repository only.
+- What you copy is not remembered until you switch it on under Settings → Privacy. Until then Win+V stays with Windows.
+- BitSmooth has its own program file, data folder and entry in Installed apps, so it does not get in the way of Smooth.
+
+### Removed
+
+- Reading the notifications of other programs, and finding login codes in them.
+- Everything about T3 Code, Codex and Claude Code, and the island for AI limits.
+- Calling GitHub's command line tool `gh` to find updates.
+
+## Smooth 0.5.0
+
 ### New
 
 - Icons of programs in the background can be pinned to the bar. Choose "Pin icons" in quick settings, or go to Settings → Bar → Tray
@@ -51,7 +67,7 @@ Most of this was made by people who joined in since the last version. Thank you 
 @AetherLapse, @usopp-sama, @VitorAf0nso, @desmonub, @juminai, @MihCWats, @samu-el, @Kukzze, @yrCodem, @uqruu8, @arex6240,
 @Jnyananjan, @dlndaii, @n3vzery, @electr0x0 and everyone who wrote down what went wrong!
 
-## 0.4.1
+## Smooth 0.4.1
 
 ### Fixed
 
@@ -72,7 +88,7 @@ Most of this was made by people who joined in since the last version. Thank you 
 Most of this comes from people who found the cause or sent the fix. Thank you @sakazux, @sh-ayu, @pyrosensei, @pabloescobar-reborn,
 @sivasaiboggu and @MortezaFp!
 
-## 0.4.0
+## Smooth 0.4.0
 
 ### New
 
@@ -87,14 +103,14 @@ Most of this comes from people who found the cause or sent the fix. Thank you @s
 
 - The bar no longer comes out over a game or a video in full screen when the pointer gets to the edge of the screen.
 
-## 0.3.1
+## Smooth 0.3.1
 
 ### Better
 
 - A program started from Start, from search or from the bar has the keyboard at once. Before, you often had to click into it first,
   most of all with browsers.
 
-## 0.3.0
+## Smooth 0.3.0
 
 ### New
 
@@ -106,7 +122,7 @@ Most of this comes from people who found the cause or sent the fix. Thank you @s
 
 - Menus over a panel are frosted, so that the text under them no longer shines through.
 
-## 0.2.0
+## Smooth 0.2.0
 
 The first version to download, and the first that can replace itself with the next one.
 

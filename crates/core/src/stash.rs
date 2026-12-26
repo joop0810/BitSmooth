@@ -1,4 +1,4 @@
-//! What was copied, newest first: texts, files, pictures, codes from messages.
+//! What was copied, newest first: texts, files, pictures.
 use crate::color::Color;
 use crate::i18n::tr;
 use crate::search::fold;
@@ -30,10 +30,6 @@ pub enum StashKind {
     Files(Vec<String>),
     /// A PNG in the stash folder.
     Image(String),
-    Code {
-        code: String,
-        from: String,
-    },
 }
 
 /// What is known about a picture besides its name.
@@ -98,7 +94,6 @@ impl StashItem {
     pub fn line(&self) -> String {
         let t = match &self.kind {
             StashKind::Text(t) => t,
-            StashKind::Code { code, .. } => code,
             _ => return String::new(),
         };
         // Someone may have copied a book.
@@ -109,7 +104,7 @@ impl StashItem {
         match s {
             Sort::All => true,
             Sort::Pictures => self.face().is_some(),
-            Sort::Texts => matches!(self.kind, StashKind::Text(_) | StashKind::Code { .. }),
+            Sort::Texts => matches!(self.kind, StashKind::Text(_)),
             Sort::Files => matches!(self.kind, StashKind::Files(_)),
         }
     }
@@ -119,7 +114,6 @@ impl StashItem {
         let mut t = match &self.kind {
             StashKind::Text(t) => t.chars().take(FAR).collect(),
             StashKind::Files(f) => f.iter().flat_map(|f| [f.as_str(), "\n"]).collect(),
-            StashKind::Code { code, from } => format!("{code}\n{from}\ncode\n{}", tr("Code")),
             StashKind::Image(_) => String::new(),
         };
         if self.face().is_some() {

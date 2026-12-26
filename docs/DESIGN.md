@@ -1,5 +1,9 @@
 # How Smooth works
 
+> This is the document of [Smooth](https://github.com/fursonek/smooth) 0.5.0, which BitSmooth is based on. BitSmooth has no notifications of
+> other programs, no login codes, no AI limits and no `gh`; what is said about them here does not apply. File names, the data folder and
+> the variables begin with `bitsmooth`, `BitSmooth` and `BITSMOOTH_`.
+
 This is the map: what the parts are, which rules hold them together, and the reasons that cannot be read from the code.
 
 ## Rules

@@ -6,9 +6,6 @@ use std::sync::atomic::{AtomicI32, Ordering::Relaxed};
 /// Pixels of an app icon; depends on how fine the screens are.
 pub static SIZE: AtomicI32 = AtomicI32::new(64);
 
-/// Pictures that came with notifications.
-pub const FACE: &str = "face:";
-
 /// Pictures to look at closely: only a few of them are kept.
 pub const BIG: &str = "big:";
 
@@ -23,9 +20,6 @@ pub fn load(key: &str) -> Option<Pixels> {
     if let Some(p) = key.strip_prefix("wall:") {
         return image::load(p, 280).ok();
     }
-    if let Some(p) = key.strip_prefix(FACE) {
-        return image::load(p, 128).ok();
-    }
     if key.starts_with("tray:") || key.is_empty() {
         return None;
     }
@@ -34,5 +28,5 @@ pub fn load(key: &str) -> Option<Pixels> {
     if key.contains(":\\") && ["png", "jpg", "jpeg", "ico", "webp", "bmp"].contains(&ext.as_str()) {
         return image::load(key, 96).ok();
     }
-    apps::icon(key, SIZE.load(Relaxed)).or_else(|| apps::sender_icon(key))
+    apps::icon(key, SIZE.load(Relaxed))
 }
