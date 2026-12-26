@@ -3,6 +3,13 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.5.1
+
+### Fixed
+
+- A click on an app brings its window to the front more reliably: hidden helper windows are passed over, what is in front is asked of Windows
+  at the moment of the click, and if Windows refuses, BitSmooth goes the way of Alt+Tab.
+
 ## 0.5.0
 
 The first BitSmooth. It is Smooth 0.5.0 by fursonek and contributors, with less in it:

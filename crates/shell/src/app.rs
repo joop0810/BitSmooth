@@ -782,7 +782,7 @@ impl App {
         }
     }
     /// Another window came to the front.
-    fn activated(&mut self) {
+    pub fn activated(&mut self) {
         let h = wins::root_owner(wins::foreground());
         if self.screens.iter().any(|s| s.input == h) || h == 0 {
             return;

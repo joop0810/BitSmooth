@@ -372,6 +372,8 @@ impl App {
     }
     /// A click on an app: start it, bring it forward, put it away, or go to its next window.
     fn app(&mut self, id: &str, monitor: isize) {
+        // Ask Windows what is in front. What was heard last may be old, and then a click would put away what it should bring.
+        self.activated();
         let w = self.windows_of(id, monitor);
         let front = w.iter().position(|h| *h == self.st.active);
         let away = front.is_some_and(|i| self.st.wins.iter().any(|x| x.hwnd == w[i] && x.minimized));

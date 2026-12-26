@@ -17,6 +17,7 @@ use windows::Win32::System::Registry::HKEY_CURRENT_USER;
 use windows::Win32::System::Threading::*;
 use windows::Win32::UI::Accessibility::*;
 use windows::Win32::UI::HiDpi::*;
+use windows::Win32::UI::Input::KeyboardAndMouse::IsWindowEnabled;
 use windows::Win32::UI::Shell::PropertiesSystem::*;
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -188,9 +189,20 @@ pub fn activate(h: isize) {
 pub fn front(h: isize) {
     crate::util::earn_foreground();
     unsafe {
-        // Bring its open dialog, if there is one.
-        let _ = SetForegroundWindow(GetLastActivePopup(hwnd(h)));
+        let w = hwnd(h);
+        // Bring its open dialog, if there is one. Some programs keep hidden windows of their own around, and
+        // bringing one of those forward does nothing that anybody could see.
+        let popup = GetLastActivePopup(w);
+        let target = if popup != w && usable_popup(IsWindowVisible(popup).as_bool(), IsWindowEnabled(popup).as_bool(), cloaked(popup)) { popup } else { w };
+        let _ = SetForegroundWindow(target);
+        // Windows may have refused. This is the way of Alt+Tab, which it does not.
+        if target != GetForegroundWindow() && root_owner(foreground()) != root_owner(h) {
+            SwitchToThisWindow(target, true);
+        }
     }
+}
+fn usable_popup(visible: bool, enabled: bool, cloaked: bool) -> bool {
+    visible && enabled && !cloaked
 }
 
 /// Let whoever wants to come to the front, as far as this is ours to give.
@@ -577,6 +589,11 @@ mod tests {
         assert!(!is_fullscreen_window("Chrome_WidgetWin_1", WS_THICKFRAME, false, screen, screen));
         assert!(!is_fullscreen_window("IslandWindow", WS_POPUP, false, screen, screen));
         assert!(!is_fullscreen_window("Windows.UI.Core.CoreWindow", WS_POPUP, false, screen, screen));
+    }
+    #[test]
+    fn only_a_dialog_that_can_be_seen_comes_forward() {
+        assert!(usable_popup(true, true, false));
+        assert!(!usable_popup(false, true, false) && !usable_popup(true, false, false) && !usable_popup(true, true, true));
     }
     #[test]
     fn click_through_and_overlay_styles() {
